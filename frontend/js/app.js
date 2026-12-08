@@ -814,12 +814,14 @@ async function flushBridges() {
                         kind = 'dup'; label = 'Duplicate dropped'; ic = 'shield';
                         text = `${res.packetId} → duplicate dropped · already processed`;
                     } else {
-                        kind = 'bad'; label = 'Invalid'; ic = 'x';
-                        text = `${res.packetId} → invalid${res.reason ? ' · ' + res.reason : ''}`;
+                        const why = explainReason(res.reason);
+                        kind = 'bad'; label = why.label; ic = 'x';
+                        text = `${res.packetId} → ${why.text}`;
+                        if (res.reason) console.warn(`Upload of ${res.packetId} failed:`, res.reason);
                     }
                     showStamp(kind, label);
                     lines.push([kind, `${res.bridgeNode}: ${text}`, ic]);
-                    log(`${res.bridgeNode} uploaded ${res.packetId}: ${label.toLowerCase()}${res.reason ? ' (' + res.reason + ')' : ''}`,
+                    log(`${res.bridgeNode} uploaded ${text}`,
                         kind === 'ok' ? 'ok' : kind === 'bad' ? 'bad' : '', ic);
                 })));
             setResult(3, lines);
@@ -829,6 +831,25 @@ async function flushBridges() {
             log('Upload failed: ' + err.message, 'bad', 'alert');
         }
     });
+}
+
+/**
+ * Turn the backend's INVALID reason codes into plain words. The raw text
+ * (sometimes a whole Hibernate exception) goes to the browser console.
+ */
+function explainReason(reason) {
+    const r = String(reason || '');
+    if (r === 'settlement_conflict' || /row count|optimistic|stale ?object/i.test(r)) {
+        return {
+            label: 'Conflict',
+            text: 'conflict · the account kept changing under other payments. Not charged. Upload again to retry.'
+        };
+    }
+    if (r === 'decryption_failed') return { label: 'Invalid', text: "invalid · couldn't be decrypted" };
+    if (r === 'stale_packet') return { label: 'Invalid', text: 'invalid · too old (replay protection)' };
+    if (r === 'future_dated') return { label: 'Invalid', text: 'invalid · dated in the future' };
+    if (r.startsWith('internal_error')) return { label: 'Error', text: 'backend error · details in the browser console' };
+    return { label: 'Invalid', text: 'invalid' + (r ? ' · ' + r : '') };
 }
 
 async function resetMesh() {
@@ -998,7 +1019,6 @@ function closeBriefing() {
     if (!briefing.open) return;
     briefing.open = false;
     $('briefing').hidden = true;
-    try { localStorage.setItem('upi-briefing-seen', '1'); } catch (e) { /* ignore */ }
     const back = briefing.returnFocus && document.contains(briefing.returnFocus) ? briefing.returnFocus : $('btn-briefing');
     back.focus();
 }
@@ -1071,9 +1091,8 @@ function initBriefing() {
     });
     window.addEventListener('resize', positionBriefing);
 
-    let seen = false;
-    try { seen = localStorage.getItem('upi-briefing-seen') === '1'; } catch (e) { /* ignore */ }
-    if (!seen) setTimeout(openBriefing, 500);
+    // Open on every page load; "Skip briefing" (or Esc) closes it.
+    setTimeout(openBriefing, 500);
 }
 
 /* ================================================================== wiring */
