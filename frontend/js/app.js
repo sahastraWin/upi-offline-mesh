@@ -1002,8 +1002,89 @@ const BRIEFING = [
 
 const briefing = { index: 0, open: false, returnFocus: null };
 
+/* ---- polar bear guide ---- */
+
+function bearSVG(withPaws) {
+    return `
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <circle class="bear-face" cx="15" cy="17" r="8"/>
+            <circle class="bear-ear-in" cx="15" cy="17" r="4"/>
+            <circle class="bear-face" cx="49" cy="17" r="8"/>
+            <circle class="bear-ear-in" cx="49" cy="17" r="4"/>
+            <ellipse class="bear-face" cx="32" cy="35" rx="22" ry="20"/>
+            <ellipse class="bear-cheek" cx="18.5" cy="41" rx="3.6" ry="2.2"/>
+            <ellipse class="bear-cheek" cx="45.5" cy="41" rx="3.6" ry="2.2"/>
+            <ellipse class="bear-muzzle" cx="32" cy="43" rx="10" ry="7.5"/>
+            <g class="bear-eyes">
+                <circle class="bear-ink" cx="24" cy="32" r="2.5"/>
+                <circle class="bear-ink" cx="40" cy="32" r="2.5"/>
+                <circle class="bear-shine" cx="24.9" cy="31.1" r="0.8"/>
+                <circle class="bear-shine" cx="40.9" cy="31.1" r="0.8"/>
+            </g>
+            <path class="bear-ink" d="M28.4 39.2c2.3-1.4 4.9-1.4 7.2 0 .2 2.4-1.6 4.1-3.6 4.4-2-.3-3.8-2-3.6-4.4Z"/>
+            <path class="bear-mouth" d="M32 43.6v1.8M32 45.4c-1.3 1.6-3.1 1.7-4.4.6M32 45.4c1.3 1.6 3.1 1.7 4.4.6"/>
+            ${withPaws ? `
+            <ellipse class="bear-paw" cx="19" cy="56" rx="6.5" ry="4.5"/>
+            <ellipse class="bear-paw" cx="45" cy="56" rx="6.5" ry="4.5"/>` : ''}
+        </svg>`;
+}
+
+/** Fly a bear element from another bear's on-screen box to where it sits now. */
+function travelBear(el, fromRect) {
+    if (!fromRect || reduced() || !el.animate) return Promise.resolve();
+    const to = el.getBoundingClientRect();
+    if (!to.width) return Promise.resolve();
+    const dx = (fromRect.left + fromRect.width / 2) - (to.left + to.width / 2);
+    const dy = (fromRect.top + fromRect.height / 2) - (to.top + to.height / 2);
+    const s = fromRect.width / to.width;
+    return el.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+        { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 40}px) scale(${(s + 1) / 2})`, offset: 0.5 },
+        { transform: 'translate(0, 0) scale(1)' }
+    ], { duration: 700, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' }).finished.catch(() => {});
+}
+
+function popInBear(el) {
+    if (reduced() || !el.animate) return;
+    el.animate([
+        { opacity: 0, transform: 'translateY(14px) scale(0.95)' },
+        { opacity: 1, transform: 'translateY(0) scale(1)' }
+    ], { duration: 420, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' });
+}
+
+let bubbleTimer = null;
+
+function bearTalk() {
+    const dock = $('bear-dock');
+    dock.classList.add('is-talking');
+    clearTimeout(bubbleTimer);
+    // Say it for a while, then stay quiet; hovering the bear brings it back.
+    bubbleTimer = setTimeout(() => dock.classList.remove('is-talking'), 10000);
+}
+
+function bearHush() {
+    clearTimeout(bubbleTimer);
+    $('bear-dock').classList.remove('is-talking');
+}
+
+function nodBear() {
+    const bear = $('briefing-bear');
+    bear.classList.remove('is-nodding');
+    void bear.offsetWidth; // restart the animation
+    bear.classList.add('is-nodding');
+}
+
+/* ---- briefing open / close ---- */
+
 function openBriefing() {
+    if (briefing.open) return;
     const el = $('briefing');
+    const dock = $('bear-dock');
+    // If the bear is waiting by the button, it walks back onto the card.
+    const fromDock = dock.classList.contains('is-away') ? null : $('bear-btn').getBoundingClientRect();
+    bearHush();
+    dock.classList.add('is-away');
+
     briefing.open = true;
     briefing.index = 0;
     briefing.returnFocus = document.activeElement;
@@ -1011,14 +1092,31 @@ function openBriefing() {
     el.classList.add('is-entering');
     setTimeout(() => el.classList.remove('is-entering'), 300);
     $('briefing-dots').innerHTML = BRIEFING.map(() => '<li></li>').join('');
+
+    // Place the card and spotlight on step 1 without sliding in from the corner.
+    const card = $('briefing-card'), spot = $('briefing-spot');
+    card.style.transition = 'none';
+    spot.style.transition = 'none';
     showBriefingStep(0);
+    void card.offsetWidth;
+    card.style.transition = '';
+    spot.style.transition = '';
+
+    const bear = $('briefing-bear');
+    if (fromDock) travelBear(bear, fromDock); else popInBear(bear);
     $('briefing-next').focus();
 }
 
 function closeBriefing() {
     if (!briefing.open) return;
+    const fromCard = $('briefing-bear').getBoundingClientRect();
     briefing.open = false;
     $('briefing').hidden = true;
+
+    // The bear hops off the card and settles beside the Briefing button.
+    $('bear-dock').classList.remove('is-away');
+    travelBear($('bear-btn'), fromCard).then(bearTalk);
+
     const back = briefing.returnFocus && document.contains(briefing.returnFocus) ? briefing.returnFocus : $('btn-briefing');
     back.focus();
 }
@@ -1035,6 +1133,7 @@ function showBriefingStep(i) {
     const last = i === BRIEFING.length - 1;
     $('briefing-next').querySelector('span').textContent = last ? 'Start using it' : 'Next';
     positionBriefing();
+    if (i > 0) nodBear();
 }
 
 function positionBriefing() {
@@ -1065,12 +1164,17 @@ function positionBriefing() {
     else if (top + h + gap + ch <= vh - 8) { x = left; y = top + h + gap; }
     else { x = (vw - cw) / 2; y = vh - ch - 16; }
     x = Math.min(Math.max(8, x), vw - cw - 8);
-    y = Math.min(Math.max(8, y), vh - ch - 8);
+    // Leave room above the card for the bear peeking over its top edge.
+    y = Math.min(Math.max(56, y), vh - ch - 8);
     card.style.transform = `translate(${x}px, ${y}px)`;
 }
 
 function initBriefing() {
+    $('briefing-bear').innerHTML = bearSVG(true);
+    $('bear-btn').innerHTML = bearSVG(false);
     $('btn-briefing').addEventListener('click', openBriefing);
+    $('bear-btn').addEventListener('click', openBriefing);
+    $('bear-bubble').addEventListener('click', openBriefing);
     $('briefing-skip').addEventListener('click', closeBriefing);
     $('briefing-back').addEventListener('click', () => { if (briefing.index > 0) showBriefingStep(briefing.index - 1); });
     $('briefing-next').addEventListener('click', () => {

@@ -60,6 +60,15 @@
         </div>
 
         <div class="topbar-tools">
+            <!-- Polar bear guide: rides the Briefing card, then waits here. -->
+            <div class="bear-dock is-away" id="bear-dock">
+                <button type="button" class="bear bear--dock" id="bear-btn" aria-label="New here? Open the briefing"
+                        aria-haspopup="dialog"></button>
+                <button type="button" class="bear-bubble" id="bear-bubble" tabindex="-1" aria-hidden="true">
+                    New? <strong>Click here</strong>
+                </button>
+            </div>
+
             <button type="button" class="briefing-btn" id="btn-briefing" aria-haspopup="dialog">
                 <svg class="icon" aria-hidden="true"><use href="#i-briefing"/></svg>
                 <span>Briefing</span>
@@ -299,6 +308,7 @@
     <div class="briefing-spot" id="briefing-spot" aria-hidden="true"></div>
     <div class="briefing-card" id="briefing-card" role="dialog" aria-modal="true"
          aria-labelledby="briefing-title" aria-describedby="briefing-body">
+        <div class="bear bear--card" id="briefing-bear" aria-hidden="true"></div>
         <div class="briefing-top">
             <span class="label" id="briefing-count">1 of 5</span>
             <button type="button" class="btn btn--ghost btn--sm" id="briefing-skip">Skip briefing</button>

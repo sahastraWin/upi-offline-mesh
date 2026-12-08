@@ -256,6 +256,76 @@ button, input, select { font: inherit; color: inherit; }
 .briefing-btn:active { transform: scale(0.97); }
 .briefing-btn .icon { width: 18px; height: 18px; }
 
+/* Polar bear guide (same white bear in every theme) */
+.bear svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.bear-face { fill: #FBFCFE; stroke: #B9C5D1; stroke-width: 1.5; }
+.bear-ear-in { fill: #E3E9F0; }
+.bear-muzzle { fill: #EEF2F6; }
+.bear-ink { fill: #1B2430; }
+.bear-shine { fill: #FFFFFF; }
+.bear-mouth { fill: none; stroke: #1B2430; stroke-width: 1.4; stroke-linecap: round; }
+.bear-cheek { fill: #FF9AA8; opacity: 0.45; }
+.bear-paw { fill: #FBFCFE; stroke: #B9C5D1; stroke-width: 1.5; }
+.bear-eyes { transform-box: fill-box; transform-origin: center; animation: bear-blink 4.6s infinite; }
+
+.bear-dock { position: relative; display: flex; align-items: center; transition: opacity 200ms var(--ease-out); }
+.bear-dock.is-away { opacity: 0; pointer-events: none; }
+.bear--dock {
+    width: 40px; height: 40px; padding: 0;
+    background: none; border: 0; border-radius: 50%;
+    cursor: pointer;
+}
+.bear--dock svg { animation: bear-bob 3.2s ease-in-out infinite; }
+.bear--dock:hover svg, .bear--dock:focus-visible svg { animation: bear-wiggle 520ms var(--ease-out); }
+.bear--dock:active { transform: scale(0.94); }
+
+.bear-bubble {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 50%;
+    z-index: 40;
+    padding: 7px 12px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid color-mix(in srgb, var(--packet) 45%, transparent);
+    border-radius: 10px;
+    font-size: var(--fs-13);
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0;
+    transform: translate(-50%, -4px) scale(0.95);
+    transform-origin: 50% 0;
+    pointer-events: none;
+    transition: opacity 180ms var(--ease-out), transform 260ms var(--ease-detent);
+}
+.bear-bubble strong { color: var(--packet); font-weight: 600; }
+.bear-bubble::before {
+    content: "";
+    position: absolute; top: -6px; left: 50%;
+    width: 10px; height: 10px;
+    background: var(--panel);
+    border-left: 1px solid color-mix(in srgb, var(--packet) 45%, transparent);
+    border-top: 1px solid color-mix(in srgb, var(--packet) 45%, transparent);
+    transform: translateX(-50%) rotate(45deg);
+}
+.bear-dock.is-talking .bear-bubble,
+.bear-dock:not(.is-away):hover .bear-bubble {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    pointer-events: auto;
+}
+
+/* On the Briefing card: the bear peeks over the top edge, paws on the rim. */
+.bear--card {
+    position: absolute;
+    top: -46px;
+    left: 22px;
+    width: 58px; height: 58px;
+    pointer-events: none;
+}
+.bear--card svg { transform-origin: 50% 90%; }
+.bear--card.is-nodding svg { animation: bear-wiggle 560ms var(--ease-out); }
+
 /* Theme dial: a three-detent rotary switch */
 .dial { display: flex; align-items: center; gap: var(--s-2); }
 .dial-knob {
@@ -818,6 +888,10 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
 @keyframes shimmer { to { transform: translateX(100%); } }
 @keyframes card-in { from { opacity: 0; } to { opacity: 1; } }
 
+@keyframes bear-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes bear-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes bear-wiggle { 0% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 65% { transform: rotate(6deg); } 100% { transform: rotate(0); } }
+
 @keyframes ba-pulse { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes ba-seal { 0%, 15% { transform: translateX(0); opacity: 0; } 25% { opacity: 1; } 55%, 100% { transform: translateX(120px); opacity: 1; } }
 @keyframes ba-lock { 0%, 40% { opacity: 0; transform: scale(0.95); } 55%, 100% { opacity: 1; transform: scale(1); } }
@@ -863,4 +937,5 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
     }
     .briefing-anim [class*="ba-"] { animation: none !important; opacity: 1 !important; }
     .lamp--wait .lamp-dot, .is-online .uplink, .is-online .bridge-wave { animation: none !important; }
+    .bear svg, .bear-eyes { animation: none !important; }
 }
