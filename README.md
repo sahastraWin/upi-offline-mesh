@@ -132,20 +132,22 @@ $env:MYSQL_USER = "root"; $env:MYSQL_PASSWORD = "root"
 
 ```mermaid
 flowchart LR
-    subgraph offline["No internet · Bluetooth only"]
-        direction LR
-        A["phone-alice<br/><i>sender</i>"]
+    subgraph offline ["No internet, Bluetooth only"]
+        A["phone-alice (sender)"]
         S1["phone-stranger1"]
         S2["phone-stranger2"]
         S3["phone-stranger3"]
-        B["phone-bridge<br/><i>has 4G</i>"]
-        A <-.-> S1 & S2 & S3 & B
+        B["phone-bridge (has 4G)"]
+        A -.- S1
+        A -.- S2
+        A -.- S3
+        A -.- B
     end
-    B ==>|"POST /api/bridge/ingest"| API["Spring Boot backend"]
-    API --> I{"Seen this<br/>packet hash?"}
+    B ==>|POST /api/bridge/ingest| API["Spring Boot backend"]
+    API --> I{"Seen this packet hash?"}
     I -->|yes| D["Drop as duplicate"]
-    I -->|no| X["Decrypt<br/>check freshness"]
-    X --> L[("Ledger<br/>debit + credit")]
+    I -->|no| X["Decrypt and check freshness"]
+    X --> L[("Ledger: debit and credit")]
 ```
 
 **One packet's journey through the backend**
