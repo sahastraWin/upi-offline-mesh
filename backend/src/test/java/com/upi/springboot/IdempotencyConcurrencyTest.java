@@ -22,6 +22,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Simulates "three bridges deliver the same packet at the same instant". */
 @SpringBootTest
@@ -78,6 +80,58 @@ class IdempotencyConcurrencyTest {
         BigDecimal bobAfter = accounts.findById("bob@demo").orElseThrow().getBalance();
         assertEquals(aliceBefore.subtract(new BigDecimal("100.00")), aliceAfter);
         assertEquals(bobBefore.add(new BigDecimal("100.00")), bobAfter);
+    }
+
+    /**
+     * Distinct payments from ONE sender settling at the same instant all read the
+     * sender's account at the same @Version. Each must still settle (via retry),
+     * and the sender must be debited exactly once per payment.
+     */
+    @Test
+    void concurrentPaymentsFromOneSenderAllSettle() throws Exception {
+        final int payments = 5;
+        final BigDecimal amount = new BigDecimal("10.00");
+        BigDecimal aliceBefore = accounts.findById("alice@demo").orElseThrow().getBalance();
+        BigDecimal carolBefore = accounts.findById("carol@demo").orElseThrow().getBalance();
+
+        MeshPacket[] packets = new MeshPacket[payments];
+        for (int i = 0; i < payments; i++) {
+            packets[i] = demoService.createPacket("alice@demo", "carol@demo", amount, "1234", 5);
+        }
+
+        ExecutorService pool = Executors.newFixedThreadPool(payments);
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger settled = new AtomicInteger();
+        Future<?>[] futures = new Future[payments];
+        for (int i = 0; i < payments; i++) {
+            final MeshPacket p = packets[i];
+            futures[i] = pool.submit(() -> {
+                try {
+                    start.await();
+                    BridgeIngestionService.IngestResult r = bridge.ingest(p, "phone-bridge", 1);
+                    if ("SETTLED".equals(r.outcome())) settled.incrementAndGet();
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+        }
+
+        start.countDown();
+        for (Future<?> f : futures) f.get(10, TimeUnit.SECONDS);
+        pool.shutdown();
+
+        assertEquals(payments, settled.get(), "every distinct payment should settle");
+        BigDecimal total = amount.multiply(BigDecimal.valueOf(payments));
+        assertEquals(aliceBefore.subtract(total), accounts.findById("alice@demo").orElseThrow().getBalance());
+        assertEquals(carolBefore.add(total), accounts.findById("carol@demo").orElseThrow().getBalance());
+    }
+
+    @Test
+    void releasedClaimCanBeClaimedAgain() {
+        assertTrue(idempotency.claim("hash-1"));
+        assertFalse(idempotency.claim("hash-1"));
+        idempotency.release("hash-1");
+        assertTrue(idempotency.claim("hash-1"), "a released packet must be deliverable again");
     }
 
     @Test

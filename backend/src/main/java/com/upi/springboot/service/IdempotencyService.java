@@ -26,6 +26,14 @@ public class IdempotencyService {
         return prev == null;
     }
 
+    /**
+     * Undo a claim whose processing failed before anything was committed,
+     * so the same packet can be delivered again and settle.
+     */
+    public void release(String packetHash) {
+        seen.remove(packetHash);
+    }
+
     public int size() {
         return seen.size();
     }
