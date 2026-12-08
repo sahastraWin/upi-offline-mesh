@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UPI Offline Mesh — Demo</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="container">
+
+    <header class="page-header">
+        <div>
+            <h1>📡 UPI Offline Mesh — Live Demo</h1>
+            <p class="small">
+                Send money in a basement with zero internet. Encrypted packets gossip from phone to phone
+                until one with 4G reaches the backend.
+            </p>
+        </div>
+        <div id="status" class="status status-wait" role="status" aria-live="polite">⏳ Connecting to backend…</div>
+    </header>
+
+    <section class="controls" aria-label="Demo flow">
+        <h3>🎬 Demo Flow</h3>
+
+        <div class="step">
+            <span class="step-num">1</span><strong>Compose payment</strong> (simulates sender phone)
+            <div class="row">
+                <label class="sr-only" for="senderVpa">Sender</label>
+                <select id="senderVpa">
+                    <option>alice@demo</option>
+                    <option>bob@demo</option>
+                    <option>carol@demo</option>
+                </select>
+                <span aria-hidden="true">→</span>
+                <label class="sr-only" for="receiverVpa">Receiver</label>
+                <select id="receiverVpa">
+                    <option>bob@demo</option>
+                    <option>carol@demo</option>
+                    <option>alice@demo</option>
+                    <option>dave@demo</option>
+                </select>
+                <label for="amount">₹</label>
+                <input type="number" id="amount" value="500" min="1" style="width: 100px">
+                <label for="pin">PIN</label>
+                <input type="text" id="pin" value="1234" style="width: 80px" maxlength="4">
+                <button id="btn-send" type="button">📤 Inject into Mesh</button>
+            </div>
+        </div>
+
+        <div class="step">
+            <span class="step-num">2</span><strong>Gossip</strong> — packets hop device-to-device
+            <button id="btn-gossip" type="button" class="secondary">🔄 Run Gossip Round</button>
+        </div>
+
+        <div class="step">
+            <span class="step-num">3</span><strong>Bridge node walks outside, hits 4G</strong>
+            <button id="btn-flush" type="button" class="secondary">📡 Bridges Upload to Backend</button>
+            <span class="small">(parallel — exercises idempotency)</span>
+        </div>
+
+        <div class="step">
+            <button id="btn-reset" type="button" class="danger">🗑 Reset Mesh + Cache</button>
+        </div>
+    </section>
+
+    <div class="grid grid-2">
+        <section class="card" aria-label="Mesh devices">
+            <h2>📱 Mesh Devices</h2>
+            <div id="devices"></div>
+        </section>
+
+        <section class="card" aria-label="Account balances">
+            <h2>🏦 Account Balances</h2>
+            <div class="table-wrap">
+                <table id="accounts-table">
+                    <thead><tr><th>VPA</th><th>Holder</th><th>Balance</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <p class="small" id="cacheInfo"></p>
+        </section>
+    </div>
+
+    <section class="card spaced" aria-label="Transaction ledger">
+        <h2>📜 Transaction Ledger</h2>
+        <div class="table-wrap">
+            <table id="tx-table">
+                <thead><tr>
+                    <th>ID</th><th>From</th><th>To</th><th>Amount</th>
+                    <th>Status</th><th>Bridge</th><th>Hops</th><th>Settled</th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card spaced" aria-label="Activity log">
+        <h2>🪵 Activity Log</h2>
+        <div id="log"></div>
+    </section>
+
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
